@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旗津聯合王國證券交易所</title>
+<style>
+:root{--bg:#111b27;--card:#1a2736;--line:#2b3b4d;--soft:#223244;--txt:#dce4ec;
+--mut:#8b9cae;--pri:#4d7ea8;--up:#d9646c;--down:#4fa586;--warn:#cda45e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+font:14px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
+font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:6px;background:var(--soft);padding:7px 12px}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+label{display:block;color:var(--mut);margin:10px 0}
+label input,label select{margin-top:4px;color:var(--txt)}
+h1,h2,h3{margin:0;font-weight:600}h2{font-size:15px}
+.up{color:var(--up)}.down{color:var(--down)}.mut{color:var(--mut)}.warn{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.pri{background:var(--pri);color:#fff}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#auth{max-width:400px;margin:9vh auto;padding:0 16px}
+#auth h1{font-size:22px}#auth .pri{width:100%;padding:11px;margin-top:8px}
+header{display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:14px 20px;
+background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin-right:auto}
+.stat small{display:block;color:var(--mut)}
+main{display:grid;grid-template-columns:230px minmax(0,1fr) 310px;gap:14px;padding:14px;max-width:1600px;margin:auto}
+.stock{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;background:none;padding:10px;margin-top:4px}
+.stock.on{background:var(--soft)}.stock span:nth-child(even){text-align:right}
+#price{font-size:28px;font-weight:600}
+.on2{background:var(--pri);color:#fff}
+canvas{width:100%;height:400px;display:block;margin-top:8px}
+#legend{min-height:44px;font-size:13px}
+.book{width:100%}.book td{position:relative;padding:3px 6px}
+.book tr{cursor:pointer}
+.bar{height:8px;border-radius:4px;background:var(--down);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--up)}
+.acts4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.acts4 button{padding:8px 2px}
+.acts4 .on.b{background:var(--up);color:#fff}.acts4 .on.s{background:var(--down);color:#fff}
+#right{display:grid;gap:14px;align-content:start}
+#lower{grid-column:1/-1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse}
+.t{width:100%;white-space:nowrap}
+.t th{color:var(--mut);font-weight:400;text-align:right}
+.t th,.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+.t th:first-child,.t td:first-child{text-align:left}
+.t button{padding:3px 9px;margin-left:4px}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;width:min(420px,92vw);padding:22px}
+dialog::backdrop{background:#0009}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0}
+dt{color:var(--mut)}dd{margin:0;text-align:right}
+.end{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:9;max-width:340px}
+.toast{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--pri);padding:10px 14px;border-radius:6px}
+.toast.bad{border-left-color:var(--warn)}
+@media(max-width:1100px){main{grid-template-columns:200px minmax(0,1fr)}#right{grid-column:1/-1;grid-template-columns:1fr 1fr}}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}#right{grid-template-columns:minmax(0,1fr)}canvas{height:320px}header{gap:14px}header h1{width:100%}}
+</style>
+</head>
+<body>
+<section id="auth" hidden>
+  <div class="card">
+    <h1>旗津聯合王國證券交易所</h1>
+    <p class="mut" id="authSub">登入你的證券帳戶</p>
+    <form id="authForm">
+      <label id="lblUser" hidden>帳號（3 至 20 個英數字或底線）
+        <input name="username" autocomplete="username"></label>
+      <label><span id="lblId">帳號或電子郵件</span>
+        <input name="ident" required autocomplete="username"></label>
+      <label>密碼<input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
+      <button class="pri" id="authBtn">登入</button>
+    </form>
+    <p><button id="authSwitch">還沒有帳戶？註冊</button></p>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <h1>旗津聯合王國證券交易所</h1>
+    <div class="stat"><small>總資產 (UKD)</small><b id="sEquity">-</b></div>
+    <div class="stat"><small>可用餘額</small><b id="sCash">-</b></div>
+    <div class="stat"><small>委託凍結</small><b id="sFrozen">-</b></div>
+    <div class="stat"><small>未實現損益</small><b id="sPnl">-</b></div>
+    <div><span id="sUser"></span> <button id="logout">登出</button></div>
+  </header>
+  <main>
+    <section class="card"><h2>上市股票</h2><div id="stocks"></div></section>
+    <section class="card">
+      <div class="row">
+        <div><h2 id="title"></h2><span id="price"></span> <span id="chg"></span></div>
+        <div id="ohlc" class="mut"></div>
+      </div>
+      <div id="ivs" class="tabs" style="margin-top:12px"></div>
+      <div id="legend"></div>
+      <canvas id="chart"></canvas>
+      <div id="analysis" class="mut"></div>
+    </section>
+    <div id="right">
+      <section class="card">
+        <h2>五檔報價</h2>
+        <table class="book"><tbody id="book"></tbody></table>
+        <div class="bar"><i id="pressBar"></i></div>
+        <div class="row"><span class="up" id="pBuy"></span><span class="down" id="pSell"></span></div>
+      </section>
+      <section class="card">
+        <h2>下單</h2>
+        <form id="orderForm">
+          <div class="acts4" id="acts" style="margin-top:10px"></div>
+          <label>委託類型<select name="kind">
+            <option value="limit">限價</option><option value="market">市價</option></select></label>
+          <label id="priceBox">價格 (UKD)
+            <input name="price" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+          <label>股數（最少 1 股）
+            <input name="qty" type="number" min="1" max="1000000" step="1" value="1" required inputmode="numeric"></label>
+          <div id="est" class="mut"></div>
+          <button class="pri" style="width:100%;padding:11px;margin-top:12px">檢視委託</button>
+        </form>
+      </section>
+    </div>
+    <section class="card" id="lower">
+      <div class="tabs" id="tabs"></div>
+      <div class="scroll" id="panel"></div>
+    </section>
+  </main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// ====== 請填入你的專案資料 ======
+const SUPABASE_URL = 'https://你的專案.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_你的公開金鑰';
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+  ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const money = n => Number(n || 0).toLocaleString('zh-TW',
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const int = n => Number(n || 0).toLocaleString('zh-TW');
+const signed = n => (n > 0 ? '+' : '') + money(n);
+const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
+const time = (t, o = {}) => new Date(t).toLocaleString('zh-TW',
+  { timeZone: 'Asia/Taipei', hour12: false, ...o });
+const FEE = 10;
+const ACT = { buy: '買進', sell: '賣出', short: '放空', cover: '回補' };
+const HINT = { buy: '做多：買進股票', sell: '賣出手上的庫存',
+  short: '做空：需準備 100% 保證金', cover: '買回股票，結束空單' };
+const STATUS = { open: '委託成功', partial: '部分成交', filled: '完全成交', cancelled: '已取消' };
+const IVS = [['line','分時',60],['1','1分',60],['5','5分',300],
+  ['15','15分',900],['60','1時',3600],['D','日K',86400]];
+const MAS = [[5,'#d8b26a'],[10,'#7fa9d1'],[20,'#b48bc4'],[60,'#8fa1b3']];
+
+const S = { uid: null, me: null, stocks: [], sym: null, book: null, bars: [],
+  iv: 'D', act: 'buy', pos: [], orders: [], fills: [], ledger: [],
+  tab: 'pos', hover: null, lastFill: null, signup: false };
+let channel = null, poll = null, timer = null, loading = false, again = false;
+
+function toast(msg, bad = false) {
+  const d = document.createElement('div');
+  d.className = 'toast' + (bad ? ' bad' : '');
+  d.textContent = msg;
+  $('toasts').append(d);
+  setTimeout(() => d.remove(), 5000);
+}
+async function rpc(name, args) {
+  const { data, error } = await sb.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+async function rows(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+function ask(title, html, ok = '確認') {
+  return new Promise(resolve => {
+    const d = $('dlg');
+    d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${html}
+      <div class="end"><button value="no" formnovalidate>取消</button>
+      <button value="ok" class="pri">${esc(ok)}</button></div></form>`;
+    const f = d.querySelector('form');
+    d.returnValue = '';
+    d.onclose = () => resolve(d.returnValue === 'ok'
+      ? Object.fromEntries(new FormData(f)) : null);
+    d.showModal();
+  });
+}
+const dl = list => '<dl>' + list.map(([k, v]) =>
+  `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
+
+// ====== 登入註冊 ======
+$('authSwitch').onclick = () => {
+  S.signup = !S.signup;
+  $('lblUser').hidden = !S.signup;
+  $('authForm').username.required = S.signup;
+  $('authForm').ident.type = S.signup ? 'email' : 'text';
+  $('lblId').textContent = S.signup ? '電子郵件' : '帳號或電子郵件';
+  $('authSub').textContent = S.signup ? '建立新的證券帳戶' : '登入你的證券帳戶';
+  $('authBtn').textContent = S.signup ? '註冊' : '登入';
+  $('authSwitch').textContent = S.signup ? '已有帳戶？登入' : '還沒有帳戶？註冊';
+};
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, ident = f.ident.value.trim(), password = f.password.value;
+  $('authBtn').disabled = true;
+  try {
+    if (S.signup) {
+      const username = f.username.value.trim();
+      if (!await rpc('username_available', { p_username: username }))
+        throw new Error('帳號格式不符或已被使用');
+      const { data, error } = await sb.auth.signUp({
+        email: ident, password, options: { data: { username } } });
+      if (error) throw error;
+      if (!data.session) toast('註冊完成，請到信箱點選確認連結後再登入');
+    } else {
+      const email = ident.includes('@') ? ident
+        : await rpc('login_email', { p_username: ident, p_password: password });
+      if (!email) throw new Error('帳號或密碼錯誤，或嘗試次數過多');
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+    f.password.value = '';
+  } catch (err) {
+    const m = err.message || '';
+    toast(/Invalid login/i.test(m) ? '帳號或密碼錯誤'
+      : /already registered/i.test(m) ? '這個電子郵件已註冊'
+      : /not confirmed/i.test(m) ? '請先到信箱完成確認' : m, true);
+  } finally { $('authBtn').disabled = false; }
+};
+$('logout').onclick = () => sb.auth.signOut();
+
+sb.auth.onAuthStateChange((_event, session) => {
+  setTimeout(() => {
+    const uid = session?.user?.id || null;
+    if (uid && uid === S.uid) return;
+    if (uid) start(uid); else stop();
+  }, 0);
+});
+function stop() {
+  S.uid = null; S.me = null; S.lastFill = null; S.tab = 'pos';
+  S.pos = []; S.orders = []; S.fills = []; S.ledger = [];
+  clearInterval(poll);
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  $('panel').innerHTML = '';
+  $('app').hidden = true; $('auth').hidden = false;
+}
+async function start(uid) {
+  if (channel) sb.removeChannel(channel);
+  clearInterval(poll);
+  S.uid = uid; S.lastFill = null;
+  $('auth').hidden = true; $('app').hidden = false;
+  await refresh();
+  if (S.uid !== uid) return;
+  channel = sb.channel('market-' + uid)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'stocks' }, queue)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public',
+      table: 'profiles', filter: `id=eq.${uid}` }, queue)
+    .subscribe();
+  poll = setInterval(queue, 15000);
+}
+function queue() { clearTimeout(timer); timer = setTimeout(refresh, 250); }
+
+// ====== 載入資料 ======
+async function refresh() {
+  if (!S.uid) return;
+  if (loading) { again = true; return; }
+  loading = true;
+  const uid = S.uid;
+  try {
+    const mine = t => sb.from(t).select('*').eq('user_id', uid);
+    const [stocks, me, pos, orders, fills, ledger] = await Promise.all([
+      rpc('get_market'),
+      rows(sb.from('profiles').select('*').eq('id', uid).single()),
+      rows(mine('positions')),
+      rows(mine('orders').order('id', { ascending: false }).limit(500)),
+      rows(mine('fills').order('id', { ascending: false }).limit(200)),
+      rows(mine('ledger').order('id', { ascending: false }).limit(200))
+    ]);
+    if (S.uid !== uid) return;
+    Object.assign(S, { stocks, me, pos, orders, fills, ledger });
+    if (!S.sym && stocks.length) {
+      S.sym = stocks[0].symbol;
+      $('orderForm').price.value = stocks[0].last_price;
+    }
+    const top = fills[0]?.id || 0;
+    if (S.lastFill !== null)
+      fills.filter(x => x.id > S.lastFill).reverse().forEach(x =>
+        toast(`成交回報：${ACT[x.action]} ${x.symbol} ${int(x.qty)} 股 @ ${money(x.price)}`));
+    S.lastFill = top;
+    await loadSymbol();
+    render();
+  } catch (err) { toast('資料更新失敗：' + err.message, true); }
+  finally {
+    loading = false;
+    if (again) { again = false; queue(); }
+  }
+}
+async function loadSymbol() {
+  const sym = S.sym, iv = S.iv;
+  if (!sym) return;
+  const sec = IVS.find(x => x[0] === iv)[2];
+  const [book, bars] = await Promise.all([
+    rpc('get_book', { p_symbol: sym }),
+    rpc('get_candles', { p_symbol: sym, p_seconds: sec })]);
+  if (sym !== S.sym || iv !== S.iv) return;
+  S.book = book;
+  S.bars = bars.map(b => ({ t: b.t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v }));
+  if (iv === 'line') {
+    const day = t => time(t, { year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: undefined });
+    const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+    S.bars = S.bars.filter(b =>
+      new Date(b.t).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' }) === today);
+  }
+  S.hover = null;
+}
+async function pickSymbol(sym) {
+  S.sym = sym; S.book = null; S.bars = [];
+  $('orderForm').price.value = cur().last_price;
+  render();
+  try { await loadSymbol(); render(); } catch (e) { toast(e.message, true); }
+}
+const cur = () => S.stocks.find(x => x.symbol === S.sym);
+const lastOf = sym => Number(S.stocks.find(x => x.symbol === sym)?.last_price || 0);
+const isOpen = o => o.status === 'open' || o.status === 'partial';
+
+// ====== 畫面 ======
+function render() {
+  if (!S.me || !cur()) return;
+  let assets = 0, pnl = 0;
+  for (const p of S.pos) {
+    const px = lastOf(p.symbol);
+    assets += p.long_qty * px + Number(p.collateral) - p.short_qty * px;
+    pnl += p.long_qty * px - p.long_cost + (p.short_proceeds - p.short_qty * px);
+  }
+  const frozen = S.orders.filter(isOpen)
+    .reduce((a, o) => a + Number(o.reserved) + Number(o.fee_held), 0);
+  $('sEquity').textContent = money(Number(S.me.cash) + frozen + assets);
+  $('sCash').textContent = money(S.me.cash);
+  $('sFrozen').textContent = money(frozen);
+  $('sPnl').textContent = signed(pnl);
+  $('sPnl').className = cls(pnl);
+  $('sUser').textContent = S.me.username
+    + (S.me.is_admin ? '（管理員）' : S.me.suspended ? '（暫停交易）' : '');
+
+  $('stocks').innerHTML = S.stocks.map(x => {
+    const d = x.last_price - x.prev, p = d / x.prev * 100;
+    return `<button class="stock ${x.symbol === S.sym ? 'on' : ''}" data-sym="${esc(x.symbol)}">
+      <span>${esc(x.name)}</span><b class="${cls(d)}">${money(x.last_price)}</b>
+      <span class="mut">${esc(x.symbol)}${x.halted ? ' 暫停' : ''}</span>
+      <span class="${cls(d)}">${signed(p)}%</span></button>`;
+  }).join('');
+
+  const s = cur(), d = s.last_price - s.prev;
+  $('title').textContent = `${s.name} ${s.symbol}`;
+  $('price').textContent = money(s.last_price);
+  $('price').className = cls(d);
+  $('chg').textContent = `${d > 0 ? '▲' : d < 0 ? '▼' : ''} ${signed(d)}（${signed(d / s.prev * 100)}%）`;
+  $('chg').className = cls(d);
+  $('ohlc').textContent = `開 ${s.open ? money(s.open) : '-'}　高 ${s.high ? money(s.high) : '-'}　低 ${s.low ? money(s.low) : '-'}　昨收 ${money(s.prev)}　量 ${int(s.volume)} 股`;
+  $('ivs').innerHTML = IVS.map(x =>
+    `<button data-iv="${x[0]}" class="${x[0] === S.iv ? 'on2' : ''}">${x[1]}</button>`).join('');
+  renderBook(); renderForm(); draw(); renderTabs();
+  if (S.tab !== 'admin') renderPanel();
+}
+function renderBook() {
+  const b = S.book || { bids: [], asks: [], bid_total: 0, ask_total: 0 };
+  const line = (x, label, c) => x
+    ? `<tr data-price="${x.price}"><td class="mut">${label}</td><td class="${c}">${money(x.price)}</td><td align="right">${int(x.q)} 股</td></tr>`
+    : `<tr><td class="mut">${label}</td><td>-</td><td align="right">-</td></tr>`;
+  let h = '';
+  for (let i = 4; i >= 0; i--) h += line(b.asks[i], '賣' + (i + 1), 'down');
+  h += `<tr><td class="mut">成交</td><td><b>${money(cur().last_price)}</b></td><td></td></tr>`;
+  for (let i = 0; i < 5; i++) h += line(b.bids[i], '買' + (i + 1), 'up');
+  $('book').innerHTML = h;
+  const bt = Number(b.bid_total), at = Number(b.ask_total), sum = bt + at;
+  const pct = sum ? bt / sum * 100 : 50;
+  $('pressBar').style.width = pct + '%';
+  $('pBuy').textContent = `買壓 ${sum ? pct.toFixed(1) : '-'}%（${int(bt)}）`;
+  $('pSell').textContent = `賣壓 ${sum ? (100 - pct).toFixed(1) : '-'}%（${
